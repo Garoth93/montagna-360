@@ -79,9 +79,10 @@ jobs:
         run: |
           mkdir -p out
           for f in peaks passes skiareas; do
-            # Complete file (cached) or, after a timeout, the partial one (not cached:
-            # the next run tries again).
+            # Complete file (cached/downloaded), else the copy in the repo (osm/),
+            # else a partial download (not cached: the next run tries again).
             if [ -s "$f.tsv" ]; then wc -l "$f.tsv"; cp "$f.tsv" "out/$f.tsv"
+            elif [ -s "osm/$f.tsv" ]; then echo "uso osm/$f.tsv della repo"; wc -l "osm/$f.tsv"; cp "osm/$f.tsv" "out/$f.tsv"
             elif [ -s "$f.tsv.partial" ]; then echo "::warning::$f.tsv parziale"; wc -l "$f.tsv.partial"; cp "$f.tsv.partial" "out/$f.tsv"
             else echo "::warning::$f.tsv mancante: l'app proporrà il download dalla mappa"; touch "out/$f.tsv"; fi
           done

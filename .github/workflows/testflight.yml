@@ -64,9 +64,11 @@ jobs:
 
       - name: Bundle OSM databases
         run: |
+          # Fresh monthly cache of build-ipa.yml, else the copy in the repo (osm/).
           for f in peaks passes skiareas; do
-            if [ -s "$f.tsv" ]; then cp "$f.tsv" "apps/${APP}/Resources/$f.tsv"; wc -l "$f.tsv"
-            else echo "::warning::$f.tsv non in cache: l'app proporrà il download dalla mappa"; fi
+            if [ -s "$f.tsv" ]; then src="$f.tsv"; else src="osm/$f.tsv"; fi
+            if [ -s "$src" ]; then cp "$src" "apps/${APP}/Resources/$f.tsv"; wc -l "$src"
+            else echo "::warning::$f.tsv mancante: l'app proporrà il download dalla mappa"; fi
           done
 
       - uses: ./.github/actions/setup-xcode
