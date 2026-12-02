@@ -2,7 +2,8 @@ import SwiftUI
 import MapKit
 import CrestaCore
 
-/// "Cime": the album of summits reached, a map of all peaks, search.
+/// "Mappa": the 3D globe of where you went, and the albums of summits and
+/// passes (with the map of all peaks for offline download).
 struct PeaksView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.m3) private var m3
@@ -12,19 +13,33 @@ struct PeaksView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SegmentedPills(options: [(0, "Cime", "mountain.2.fill"), (1, "Passi", "road.lanes.curved.right"), (2, "Mappa", "map.fill")], selection: $mode)
+            SegmentedPills(options: [(0, "Globo", "globe.europe.africa.fill"), (1, "Cime", "mountain.2.fill"), (2, "Passi", "road.lanes.curved.right")],
+                           selection: $mode)
                 .padding(.horizontal, 16).padding(.vertical, 8)
-            if mode == 2 { PeakMapView() } else { album }
+            if mode == 0 { GlobeView() } else { album }
         }
         .background(m3.surface)
-        .navigationTitle(mode == 1 ? "Passi" : "Cime")
-        .searchable(text: $query, prompt: mode == 1 ? "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .pass)))) passi"
+        .navigationTitle(mode == 2 ? "Passi" : mode == 1 ? "Cime" : "Mappa")
+        .navigationBarTitleDisplayMode(mode == 0 ? .inline : .automatic)
+        .searchable(text: $query, prompt: mode == 2 ? "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .pass)))) passi"
                     : "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .peak)))) vette")
+        .toolbar {
+            if mode != 0 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { PeakMapView().navigationTitle("Tutte le vette").navigationBarTitleDisplayMode(.inline) } label: {
+                        Image(systemName: "map")
+                    }
+                    .accessibilityLabel("Mappa di tutte le vette e download offline")
+                }
+            }
+        }
         .navigationDestination(for: String.self) { PeakDetailView(peakID: $0) }
         .navigationDestination(for: UUID.self) { OutingDetailView(outingID: $0) }
+        .navigationDestination(for: PlanRoute.self) { PlanDetailView(planID: $0.id) }
+        .navigationDestination(for: MapPlaceRoute.self) { MapPlaceView(route: $0) }
     }
 
-    private var kind: PeakKind { mode == 1 ? .pass : .peak }
+    private var kind: PeakKind { mode == 2 ? .pass : .peak }
 
     @ViewBuilder
     private var album: some View {

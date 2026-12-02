@@ -39,7 +39,12 @@ Sviluppata senza Mac: compilata da GitHub Actions e distribuita con
   attività, per comprensorio), **mappa di calore** di tutte le tracce e
   **riepilogo dell'anno** a schede animate, condivisibile come immagine
   (singola scheda o poster riassuntivo).
-- **Cime e passi** — album delle vette e dei passi (OpenStreetMap, offline). Ogni cima raggiunta
+- **Mappa** — globo 3D: si apre con la Terra che gira e scende sulle Alpi;
+  un segnaposto per ogni luogo dove sei stato (cima, passo, comprensorio o
+  zona, con il numero di volte), le uscite in programma che pulsano, filtri
+  per stagione e tipo, satellite. **Riproduci la stagione**: la camera vola da
+  un luogo all'altro in ordine di data mentre il tratteggio si disegna.
+- **Cime e passi** (nella Mappa) — album delle vette e dei passi (OpenStreetMap, offline). Ogni cima raggiunta
   ha il suo timbro con data, quota, meteo e modalità (a piedi / sci / ciaspole /
   bici): proposta da traccia e velocità, correggibile a mano. Le tracce
   importate vengono abbinate da sole alle vette vicine. Mappa di tutte le

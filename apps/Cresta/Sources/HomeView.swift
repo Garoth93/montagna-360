@@ -174,7 +174,7 @@ struct SummitsSummaryCard: View {
 
     var body: some View {
         let collected = model.collectedPeaks
-        Button { model.tab = .peaks } label: {
+        Button { model.tab = .map } label: {
             M3Card(color: m3.tertiaryContainer) {
                 HStack(spacing: 16) {
                     IconBadge(icon: "flag.fill", tones: m3.tertiaryTones, size: 64, cookie: true, filled: true)

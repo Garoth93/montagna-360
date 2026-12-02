@@ -16,7 +16,7 @@ struct RootView: View {
             Tab("Diario", systemImage: "book.pages.fill", value: AppTab.diary) {
                 NavigationStack { DiaryView() }
             }
-            Tab("Cime", systemImage: "mountain.2.fill", value: AppTab.peaks) {
+            Tab("Mappa", systemImage: "globe.europe.africa.fill", value: AppTab.map) {
                 NavigationStack { PeaksView() }
             }
             Tab("Programma", systemImage: "calendar", value: AppTab.plan) {

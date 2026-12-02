@@ -4,7 +4,7 @@ import WidgetKit
 import CrestaCore
 
 enum AppTab: Hashable {
-    case home, diary, peaks, plan, tools
+    case home, diary, map, plan, tools
 }
 
 /// A running or finished import (export ZIP, files, Strava).

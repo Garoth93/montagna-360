@@ -87,6 +87,13 @@ Package `CrestaCore` (Foundation only, testato su Linux):
   del giorno, promemoria alle 19 del giorno prima, abbinamento automatico
   all'uscita importata, zaino suggerito); `LiftStatus.parse` (tabella impianti
   aperto/chiuso in it/en/de: pagine Dolomiti Superski, fragile se cambia il sito).
+- Mappa 3D (`MapLogic`): `places` raggruppa le uscite per luogo (cima/passo
+  timbrato più alto, poi comprensorio `Outing.area`, poi cella di ~3 km della
+  partenza, nominata con il comprensorio o la vetta più vicini), `route` = tappe
+  della stagione in ordine di data. In `GlobeView` (come in Eventi: globo che
+  gira, segnaposti passati per valore perché le annotazioni MapKit non
+  ricevono l'ambiente) la riproduzione aggiorna polilinea e `dashPhase` solo
+  mentre è in corso.
 - Strava API: `StravaConfig`, `StravaTokens`, `RateLimitState` (finestre
   15 min / giorno UTC, header `X-ReadRateLimit-*`), `StravaClient` (actor),
   `StravaSync` (stato persistente con coda `pending`: riprende dove si era
@@ -104,8 +111,9 @@ entrambi i target.
 
 App (`apps/Cresta/Sources`): `AppModel` (`@Observable @MainActor`, salvataggio
 differito con `DataWriter`), `Services.swift` (file, Keychain, rete,
-notifiche), una vista per modulo. Tab: Oggi, Diario, Cime, Programma,
-Strumenti; Impostazioni dall'ingranaggio in alto (`SettingsButton`).
+notifiche), una vista per modulo. Tab: Oggi, Diario, Mappa (Globo | Cime |
+Passi; la mappa di tutte le vette con download offline dal pulsante in alto),
+Programma, Strumenti; Impostazioni dall'ingranaggio in alto (`SettingsButton`).
 `PlacePicker` è il selettore unico dei luoghi. Tema Material 3 da seme (`Palette.winterSeed`/`summerSeed` o
 scelto dall'utente).
 
