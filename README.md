@@ -61,7 +61,9 @@ Sviluppata senza Mac: compilata da GitHub Actions e distribuita con
 - **Go/No-Go** — punteggio 0–10 da bollettino valanghe (EAWS CAAML; ripiego
   sulla lettura della pagina web), meteo e vento (Open-Meteo), zero termico,
   webcam (valutazione a vista), giorni dall'ultima nevicata, neve al suolo
-  e neve fresca degli ultimi 3 giorni. Ogni fattore si
+  e neve fresca degli ultimi 3 giorni. Per le mete vicino a un comprensorio
+  Dolomiti Superski mostra anche quanti impianti sono aperti (letto dalle
+  pagine ufficiali; con il link alla pagina se non disponibile). Ogni fattore si
   attiva/disattiva; i dati scaricati restano disponibili offline.
 - **Widget Go/No-Go** (Home e schermata di blocco): il punteggio della meta
   mostrata in Oggi, aggiornato anche ad app chiusa; tocco per aprire Go/No-Go.

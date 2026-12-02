@@ -167,6 +167,10 @@ struct GoTargetDetailView: View {
             AvalancheCard(report: a)
         }
 
+        if let resort = Resort.nearest(to: t.coordinate, within: 6000), resort.statusURL != nil {
+            LiftStatusCard(resort: resort)
+        }
+
         if !t.webcams.isEmpty && model.data.settings.goFactors.contains(.webcam) {
             SectionTitle("Webcam")
             ForEach(t.webcams, id: \.self) { url in
