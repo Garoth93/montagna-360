@@ -4,7 +4,7 @@ import WidgetKit
 import CrestaCore
 
 enum AppTab: Hashable {
-    case home, diary, peaks, tools, settings
+    case home, diary, peaks, plan, tools
 }
 
 /// A running or finished import (export ZIP, files, Strava).
@@ -192,7 +192,9 @@ final class AppModel {
 
     func publishWidget() {
         guard isLoaded else { return }
-        let t = data.goTargets.first
+        // The next planned outing (within 3 days) wins over the pinned place.
+        let plan = PlanLogic.upcoming(data.plans).first { PlanLogic.daysUntil($0) <= 3 }
+        let t = plan?.goTarget ?? data.goTargets.first
         let cache = t.flatMap { goCache[$0.id] }
         let snap = GoWidgetSnapshot(target: t, forecast: cache?.forecast, avalanche: cache?.avalanche, fetchedAt: cache?.fetchedAt,
                                     factors: data.settings.goFactors, winter: seasonKind == .winter, seed: seedColor,
@@ -249,6 +251,8 @@ final class AppModel {
     private func becameActive() {
         guard isLoaded else { return }
         autoResetBackpacksIfNeeded()
+        completePlans()
+        Task { await refreshPlans() }
         if data.strava.connected { syncStrava(silent: true) }
         backfillWeather()
     }
@@ -305,6 +309,7 @@ final class AppModel {
             $0.stamps.append(contentsOf: newStamps)
         }
         if importJob?.phase == .running { importJob?.summits += newStamps.count }
+        completePlans()
         return true
     }
 
@@ -870,27 +875,109 @@ final class AppModel {
         }
     }
 
-    func refreshGo(_ t: GoTarget) async {
+    func refreshGo(_ t: GoTarget, quiet: Bool = false) async {
         async let forecast = try? Net.get(OpenMeteo.forecastURL(t.coordinate, pastDays: 30, elevation: t.elevation))
         async let avalanche = AvalancheService.fetch(region: t.avalancheRegion, fallbackURL: data.settings.avalancheFallbackURL)
         let (f, a) = await (forecast, avalanche)
         let old = goCache[t.id]
         goCache[t.id] = GoCache(forecast: f ?? old?.forecast, avalanche: a ?? old?.avalanche, fetchedAt: f != nil ? Date() : (old?.fetchedAt ?? Date()))
-        if f == nil { show("Offline: uso gli ultimi dati salvati", icon: "wifi.slash", style: .info) }
-        if t.id == data.goTargets.first?.id { scheduleWidgetUpdate() }
+        if f == nil, !quiet { show("Offline: uso gli ultimi dati salvati", icon: "wifi.slash", style: .info) }
+        scheduleWidgetUpdate()
+        if let p = data.plans.first(where: { $0.id == t.id }) { schedulePlanReminder(p) }
         let cache = goCache
         Task.detached { try? JSONFileStore<[UUID: GoCache]>(url: AppFiles.weatherCache).save(cache) }
     }
 
-    func goResult(for t: GoTarget, from: Date, to: Date) -> GoNoGoResult {
+    func goResult(for t: GoTarget, from: Date, to: Date, winter: Bool? = nil) -> GoNoGoResult {
         let cache = goCache[t.id]
         let r = cache?.response
-        let input = GoNoGoInput(targetElevation: t.elevation, isWinterOuting: seasonKind == .winter,
+        let input = GoNoGoInput(targetElevation: t.elevation, isWinterOuting: winter ?? (seasonKind == .winter),
                                 avalanche: cache?.avalanche?.level(at: t.elevation),
                                 weather: r.map { OpenMeteo.window($0, from: from, to: to) },
                                 daysSinceSnowfall: r.flatMap { OpenMeteo.daysSinceSnowfall($0, before: from) },
                                 webcam: webcamRatings[t.id])
         return GoNoGo.evaluate(input, enabled: data.settings.goFactors)
+    }
+
+    // MARK: - Plans
+
+    func savePlan(_ p: PlannedOuting) {
+        mutate { d in if let i = d.plans.firstIndex(where: { $0.id == p.id }) { d.plans[i] = p } else { d.plans.append(p) } }
+        schedulePlanReminder(p)
+        Task { await refreshGo(p.goTarget, quiet: true) }
+    }
+
+    func deletePlan(_ id: UUID) {
+        Notifier.cancel("plan.\(id)")
+        mutate { $0.plans.removeAll { $0.id == id } }
+        goCache[id] = nil
+    }
+
+    func setPlanStatus(_ status: PlannedOuting.Status, plan id: UUID, outing: UUID? = nil) {
+        mutate { d in
+            guard let i = d.plans.firstIndex(where: { $0.id == id }) else { return }
+            d.plans[i].status = status
+            if let outing { d.plans[i].outingID = outing }
+        }
+        if status != .planned { Notifier.cancel("plan.\(id)") }
+    }
+
+    /// Imported outings close the plans of the same day and place.
+    func completePlans() {
+        let done = PlanLogic.autoComplete(data.plans, outings: data.outings, stamps: data.stamps)
+        guard !done.isEmpty else { return }
+        mutate { d in
+            for i in d.plans.indices {
+                if let o = done[d.plans[i].id] { d.plans[i].status = .done; d.plans[i].outingID = o }
+            }
+        }
+        for id in done.keys { Notifier.cancel("plan.\(id)") }
+    }
+
+    /// Evening before at 19:00: Go/No-Go (if the forecast is in) and backpack.
+    func schedulePlanReminder(_ p: PlannedOuting) {
+        guard data.settings.notificationsEnabled, p.status == .planned, let at = PlanLogic.reminderDate(p) else {
+            Notifier.cancel("plan.\(p.id)")
+            return
+        }
+        var body: [String] = []
+        if goCache[p.id]?.forecast != nil {
+            let w = PlanLogic.window(p)
+            let r = goResult(for: p.goTarget, from: w.from, to: w.to, winter: Season.isWinter(date: p.date))
+            body.append("Go/No-Go \(Format.number(r.score, decimals: 1)) · \(r.verdictTitle).")
+        }
+        if let b = data.backpacks.first(where: { $0.id == p.backpackID }) ?? PlanLogic.suggestedBackpack(for: p.kind, backpacks: data.backpacks) {
+            body.append("Prepara lo zaino «\(b.name)».")
+        }
+        Notifier.schedule(id: "plan.\(p.id)", title: "Domani: \(p.place.name)", body: body.joined(separator: " ").nonEmpty ?? p.kind.title, at: at)
+    }
+
+    func refreshPlans() async {
+        for p in PlanLogic.upcoming(data.plans) where PlanLogic.hasForecast(p) {
+            if (goCache[p.id]?.fetchedAt.timeIntervalSinceNow ?? -99_999) < -1800 { await refreshGo(p.goTarget, quiet: true) }
+            schedulePlanReminder(p)
+        }
+    }
+
+    /// Starts the plan: unticks the backpack and returns it.
+    func prepareBackpack(for p: PlannedOuting) -> Backpack? {
+        guard let b = data.backpacks.first(where: { $0.id == p.backpackID }) ?? PlanLogic.suggestedBackpack(for: p.kind, backpacks: data.backpacks) else { return nil }
+        if b.checksFor != p.id {
+            mutate { d in if let i = d.backpacks.firstIndex(where: { $0.id == b.id }) { d.backpacks[i].resetChecks(for: p.id) } }
+        }
+        return b
+    }
+
+    // MARK: - Lift status
+
+    var liftStatus: [String: LiftStatus] = (try? JSONFileStore<[String: LiftStatus]>(url: AppFiles.base.appendingPathComponent("lifts.json")).load()) ?? [:]
+
+    func refreshLifts(_ resort: Resort) async {
+        guard let s = resort.statusURL, let url = URL(string: s), let data = try? await Net.get(url),
+              let status = LiftStatus.parse(String(decoding: data, as: UTF8.self)) else { return }
+        liftStatus[resort.id] = status
+        let all = liftStatus
+        Task.detached { try? JSONFileStore<[String: LiftStatus]>(url: AppFiles.base.appendingPathComponent("lifts.json")).save(all) }
     }
 
     // MARK: - Last light

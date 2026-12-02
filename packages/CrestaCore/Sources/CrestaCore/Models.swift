@@ -189,6 +189,7 @@ public struct AppData: Codable, Equatable, Sendable {
     public var gear: [GearItem] = []
     public var backpacks: [Backpack] = Backpack.defaults
     public var goTargets: [GoTarget] = []
+    public var plans: [PlannedOuting] = []
     public var settings = Settings()
     public var strava = StravaSyncState()
     public var onboardingDone = false
@@ -205,6 +206,7 @@ public struct AppData: Codable, Equatable, Sendable {
         gear = (try? c.decode([GearItem].self, forKey: .gear)) ?? []
         backpacks = (try? c.decode([Backpack].self, forKey: .backpacks)) ?? Backpack.defaults
         goTargets = (try? c.decode([GoTarget].self, forKey: .goTargets)) ?? []
+        plans = (try? c.decode([PlannedOuting].self, forKey: .plans)) ?? []
         settings = (try? c.decode(Settings.self, forKey: .settings)) ?? Settings()
         strava = (try? c.decode(StravaSyncState.self, forKey: .strava)) ?? StravaSyncState()
         onboardingDone = (try? c.decode(Bool.self, forKey: .onboardingDone)) ?? false

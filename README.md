@@ -13,7 +13,13 @@ Sviluppata senza Mac: compilata da GitHub Actions e distribuita con
 
 ## Moduli
 
-- **Oggi** — cruscotto. Interruttore **Inverno / Non inverno** (automatico per
+- **Programma** — pianifichi le uscite: data e luogo (comprensorio, cima,
+  passo, località o punto sulla mappa). Per quel giorno vedi il Go/No-Go (dai
+  7 giorni prima), lo stato degli impianti dei comprensori Dolomiti Superski,
+  Ultima Luce per le cime; la sera prima arriva un avviso con il punteggio e lo
+  zaino da preparare. Quando l'uscita arriva da Strava o da un file, il
+  programma si chiude da solo.
+- **Oggi** — cruscotto (in alto la prossima uscita in programma). Interruttore **Inverno / Non inverno** (automatico per
   data: inverno dal 15 novembre al 30 aprile; cambiabile a mano) che decide
   cosa viene prima: d'inverno Go/No-Go, stagione sulla neve, garage; d'estate
   cime, Ultima Luce, dislivello. Anche i colori seguono la stagione.

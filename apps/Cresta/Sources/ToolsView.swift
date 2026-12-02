@@ -92,6 +92,7 @@ struct ToolsView: View {
             .animation(.m3Spatial, value: tools)
         }
         .navigationTitle("Strumenti")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsButton() } }
         .navigationDestination(for: Tool.self) { $0.destination }
         .navigationDestination(for: UUID.self) { OutingDetailView(outingID: $0) }
     }

@@ -7,7 +7,7 @@ struct HomeView: View {
     @Environment(\.m3) private var m3
 
     enum Block: String, Identifiable {
-        case go, season, garage, last, summits, lastLight, backpack, wrapped
+        case plan, go, season, garage, last, summits, lastLight, backpack, wrapped
         var id: String { rawValue }
     }
 
@@ -19,6 +19,7 @@ struct HomeView: View {
         let month = Calendar.current.component(.month, from: Date())
         if month == 12 || month == 1, !model.data.mountainOutings.isEmpty { b.insert(.wrapped, at: 0) }
         if model.garageAlerts.isEmpty { b.removeAll { $0 == .garage } }
+        if let next = PlanLogic.upcoming(model.data.plans).first, PlanLogic.daysUntil(next) <= 14 { b.insert(.plan, at: 0) }
         return b
     }
 
@@ -28,6 +29,10 @@ struct HomeView: View {
             ForEach(blocks) { block in
                 Group {
                     switch block {
+                    case .plan:
+                        if let next = PlanLogic.upcoming(model.data.plans).first {
+                            NavigationLink(value: PlanRoute(id: next.id)) { NextPlanHero(plan: next) }.buttonStyle(PressableStyle())
+                        }
                     case .go: GoSummaryCard()
                     case .season: SeasonSummaryCard()
                     case .garage: GarageAlertCard()
@@ -43,6 +48,8 @@ struct HomeView: View {
         }
         .animation(.m3Spatial, value: model.seasonKind)
         .navigationTitle("Oggi")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { SettingsButton() } }
+        .navigationDestination(for: PlanRoute.self) { PlanDetailView(planID: $0.id) }
         .navigationDestination(for: Tool.self) { $0.destination }
         .navigationDestination(for: UUID.self) { OutingDetailView(outingID: $0) }
     }

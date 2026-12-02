@@ -19,11 +19,11 @@ struct RootView: View {
             Tab("Cime", systemImage: "mountain.2.fill", value: AppTab.peaks) {
                 NavigationStack { PeaksView() }
             }
+            Tab("Programma", systemImage: "calendar", value: AppTab.plan) {
+                NavigationStack { PlansView() }
+            }
             Tab("Strumenti", systemImage: "square.grid.2x2.fill", value: AppTab.tools) {
                 NavigationStack(path: $model.toolsPath) { ToolsView() }
-            }
-            Tab("Impostazioni", systemImage: "gearshape.fill", value: AppTab.settings) {
-                NavigationStack { SettingsView() }
             }
         }
         .sheet(item: $model.exportSession, onDismiss: { model.closeExport() }) { _ in

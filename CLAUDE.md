@@ -78,6 +78,15 @@ Package `CrestaCore` (Foundation only, testato su Linux):
   pesi e veto), `AvalancheBulletin` (CAAML v6 + HTML), `OpenMeteo`.
 - `Backpack`, `GarageLogic`, `Season` (inverno 15/11–30/4), `StatsBuilder`,
   `Wrapped`.
+- Luoghi e programma (`Places.swift`): `PlaceRef` (comprensorio, cima, passo,
+  località, punto) usato da Programma e Go/No-Go; `Resort.catalog` elenco
+  curato dei comprensori principali (12 valli Dolomiti Superski + altri; centro
+  indicativo, quota delle piste, zona valanghe, pagina impianti);
+  `PlaceRef.guessAvalancheRegion` (comprensorio vicino entro 15 km, poi
+  riquadri); `PlannedOuting` + `PlanLogic` (prossime/passate, finestra Go/No-Go
+  del giorno, promemoria alle 19 del giorno prima, abbinamento automatico
+  all'uscita importata, zaino suggerito); `LiftStatus.parse` (tabella impianti
+  aperto/chiuso in it/en/de: pagine Dolomiti Superski, fragile se cambia il sito).
 - Strava API: `StravaConfig`, `StravaTokens`, `RateLimitState` (finestre
   15 min / giorno UTC, header `X-ReadRateLimit-*`), `StravaClient` (actor),
   `StravaSync` (stato persistente con coda `pending`: riprende dove si era
@@ -95,8 +104,9 @@ entrambi i target.
 
 App (`apps/Cresta/Sources`): `AppModel` (`@Observable @MainActor`, salvataggio
 differito con `DataWriter`), `Services.swift` (file, Keychain, rete,
-notifiche), una vista per modulo. Tab: Oggi, Diario, Cime, Strumenti,
-Impostazioni. Tema Material 3 da seme (`Palette.winterSeed`/`summerSeed` o
+notifiche), una vista per modulo. Tab: Oggi, Diario, Cime, Programma,
+Strumenti; Impostazioni dall'ingranaggio in alto (`SettingsButton`).
+`PlacePicker` è il selettore unico dei luoghi. Tema Material 3 da seme (`Palette.winterSeed`/`summerSeed` o
 scelto dall'utente).
 
 ### Backup iCloud Drive

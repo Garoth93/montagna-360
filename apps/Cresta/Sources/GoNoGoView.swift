@@ -270,28 +270,19 @@ struct AvalancheCard: View {
     }
 }
 
-/// Add/edit a place: by locality name, by peak, or by point on the map.
+/// Add/edit a Go/No-Go place: resort, summit/pass, locality or map point.
 struct GoTargetEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let target: GoTarget?
 
-    enum Source: Hashable { case place, peak, map }
-
-    @State private var source: Source = .place
     @State private var name = ""
-    @State private var coordinate: Coordinate?
-    @State private var peakID: String?
+    @State private var place: PlaceRef?
     @State private var elevation = 2000.0
-    @State private var loadingElevation = false
     @State private var region = "IT-34"
     @State private var webcams: [String] = []
     @State private var newWebcam = ""
-    @State private var query = ""
-    @State private var results: [PlaceResult] = []
-    @State private var searching = false
-    @State private var showPeakPicker = false
-    @State private var showMapPicker = false
+    @State private var showPicker = false
 
     static let regions: [(String, String)] = [
         ("IT-34", "Veneto (ARPAV)"), ("IT-32-TN", "Trentino"), ("IT-32-BZ", "Alto Adige"), ("IT-36", "Friuli Venezia Giulia"),
@@ -302,50 +293,16 @@ struct GoTargetEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Cerca per", selection: $source) {
-                        Text("Località").tag(Source.place)
-                        Text("Vetta").tag(Source.peak)
-                        Text("Mappa").tag(Source.map)
-                    }
-                    .pickerStyle(.segmented)
-                    switch source {
-                    case .place:
-                        HStack {
-                            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                            TextField("Es. Passo San Pellegrino, Cortina…", text: $query)
-                                .autocorrectionDisabled()
-                            if searching { ProgressView() }
-                        }
-                        ForEach(results) { r in
-                            Button { pick(name: r.name, coordinate: r.coordinate, peakID: nil, elevation: nil) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.name).foregroundStyle(.primary)
-                                    if !r.subtitle.isEmpty { Text(r.subtitle).font(.footnote).foregroundStyle(.secondary) }
-                                }
-                            }
-                        }
-                    case .peak:
-                        Button { showPeakPicker = true } label: { Label("Scegli una vetta", systemImage: "mountain.2") }
-                    case .map:
-                        Button { showMapPicker = true } label: { Label("Scegli un punto sulla mappa", systemImage: "map") }
-                    }
+                    Button { showPicker = true } label: { PlaceRow(place: place) }
                 } footer: {
-                    Text("Per una zona sciistica cerca il nome del comprensorio o del passo; poi regola la quota su quella delle piste.")
+                    Text("Comprensorio, cima, passo, località o un punto sulla mappa. Per lo sci in pista conviene la quota delle piste.")
                 }
-
-                if coordinate != nil {
+                if place != nil {
                     Section("Meta") {
                         TextField("Nome", text: $name)
-                        HStack {
-                            Stepper("Quota: \(Int(elevation)) m", value: $elevation, in: 0...4800, step: 50)
-                            if loadingElevation { ProgressView() }
-                        }
-                        if let c = coordinate {
-                            Text(String(format: "%.4f, %.4f", c.lat, c.lon)).font(.footnote).foregroundStyle(.secondary)
-                        }
+                        Stepper("Quota: \(Int(elevation)) m", value: $elevation, in: 0...4800, step: 50)
                     }
                 }
-
                 Section {
                     Picker("Zona", selection: $region) {
                         ForEach(Self.regions, id: \.0) { Text($0.1).tag($0.0) }
@@ -354,7 +311,7 @@ struct GoTargetEditor: View {
                     TextField("Codice zona (es. IT-34-BL-01)", text: $region)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 } header: { Text("Bollettino valanghe") } footer: {
-                    Text("Bollettino EAWS in formato CAAML. Con il codice della micro-zona il grado è più preciso. Se il servizio non risponde viene letta la pagina web indicata nelle Impostazioni.")
+                    Text("Proposta in base al luogo. Con il codice della micro-zona il grado è più preciso. Se il servizio non risponde viene letta la pagina web indicata nelle Impostazioni.")
                 }
                 Section("Webcam (URL di un'immagine)") {
                     ForEach(webcams, id: \.self) { Text($0).lineLimit(1) }
@@ -371,63 +328,36 @@ struct GoTargetEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Salva") { save() }.disabled(coordinate == nil)
+                ToolbarItem(placement: .confirmationAction) { Button("Salva") { save() }.disabled(place == nil) }
+            }
+            .sheet(isPresented: $showPicker) {
+                PlacePicker { p in
+                    place = p
+                    name = p.name
+                    elevation = p.elevation
+                    region = p.avalancheRegion
                 }
-            }
-            .task(id: query) {
-                guard source == .place, query.count >= 3 else { results = []; return }
-                try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled else { return }
-                searching = true
-                results = await PlaceSearch.search(query)
-                searching = false
-            }
-            .sheet(isPresented: $showPeakPicker) {
-                PeakSearchSheet { p in pick(name: p.name, coordinate: p.coordinate, peakID: p.id, elevation: p.elevation) }
-            }
-            .sheet(isPresented: $showMapPicker) {
-                MapPointPicker(start: coordinate) { c in pick(name: name.nonEmpty ?? "Punto sulla mappa", coordinate: c, peakID: nil, elevation: nil) }
             }
             .onAppear {
                 if let t = target {
                     name = t.name; elevation = t.elevation; region = t.avalancheRegion; webcams = t.webcams
-                    coordinate = t.coordinate; peakID = t.peakID
-                } else if let last = model.data.goTargets.last {
-                    region = last.avalancheRegion
+                    let peak = t.peakID.flatMap { model.peakIndex.peak(id: $0) }
+                    place = PlaceRef(kind: peak.map { $0.kind == .pass ? .pass : .peak } ?? .locality, name: t.name, lat: t.coordinate.lat,
+                                     lon: t.coordinate.lon, elevation: t.elevation, avalancheRegion: t.avalancheRegion, peakID: t.peakID)
                 }
-            }
-        }
-    }
-
-    private func pick(name newName: String, coordinate c: Coordinate, peakID id: String?, elevation e: Double?) {
-        name = newName
-        coordinate = c
-        peakID = id
-        query = ""
-        results = []
-        if let e {
-            elevation = e
-        } else {
-            loadingElevation = true
-            Task {
-                if let data = try? await Net.get(OpenMeteo.elevationURL(c)), let ele = OpenMeteo.decodeElevation(data) {
-                    elevation = ele.rounded(to: 10)
-                }
-                loadingElevation = false
             }
         }
     }
 
     private func save() {
-        guard let coord = coordinate else { return }
-        var t = target ?? GoTarget(name: name, coordinate: coord, elevation: elevation)
-        t.name = name.nonEmpty ?? "Meta"
-        t.coordinate = coord
+        guard let p = place else { return }
+        var t = target ?? GoTarget(name: name, coordinate: p.coordinate, elevation: elevation)
+        t.name = name.nonEmpty ?? p.name
+        t.coordinate = p.coordinate
         t.elevation = elevation
         t.avalancheRegion = region.trimmingCharacters(in: .whitespaces).uppercased()
         t.webcams = webcams
-        t.peakID = peakID
+        t.peakID = p.peakID
         if target == nil { model.addGoTarget(t) } else { model.updateGoTarget(t) }
         let saved = t
         Task { await model.refreshGo(saved) }
