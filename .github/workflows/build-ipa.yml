@@ -45,6 +45,13 @@ jobs:
           path: peaks.tsv
           key: osm-peaks-v1-${{ steps.month.outputs.month }}
           restore-keys: osm-peaks-v1-
+      - name: Partial peaks of earlier runs
+        if: steps.cache-peaks.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: peaks.tsv.partial
+          key: osm-peaks-partial-v1-${{ github.run_id }}
+          restore-keys: osm-peaks-partial-v1-
       - name: Download peaks (Overpass API)
         if: steps.cache-peaks.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -57,6 +64,13 @@ jobs:
           path: passes.tsv
           key: osm-passes-v1-${{ steps.month.outputs.month }}
           restore-keys: osm-passes-v1-
+      - name: Partial passes of earlier runs
+        if: steps.cache-passes.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: passes.tsv.partial
+          key: osm-passes-partial-v1-${{ github.run_id }}
+          restore-keys: osm-passes-partial-v1-
       - name: Download passes (Overpass API)
         if: steps.cache-passes.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -69,6 +83,13 @@ jobs:
           path: skiareas.tsv
           key: osm-skiareas-v1-${{ steps.month.outputs.month }}
           restore-keys: osm-skiareas-v1-
+      - name: Partial ski areas of earlier runs
+        if: steps.cache-skiareas.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: skiareas.tsv.partial
+          key: osm-skiareas-partial-v1-${{ github.run_id }}
+          restore-keys: osm-skiareas-partial-v1-
       - name: Download ski areas (Overpass API)
         if: steps.cache-skiareas.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -90,7 +111,7 @@ jobs:
         with:
           name: osm-peaks
           path: out/*.tsv
-          retention-days: 7
+          retention-days: 30
 
   build:
     needs: [discover, peaks]

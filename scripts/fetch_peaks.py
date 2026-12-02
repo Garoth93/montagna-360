@@ -76,6 +76,18 @@ def main(out_path):
     data to bundle) and <out> only when every tile succeeded (only complete
     files are cached by the workflow)."""
     rows = {}
+    # Start from what earlier runs got (complete file or partial cache): a
+    # failing tile then keeps its old data, and partial runs add up.
+    for old in (out_path, out_path + ".partial"):
+        try:
+            with open(old, encoding="utf-8") as fh:
+                for line in fh:
+                    f = line.rstrip("\n").split("\t")
+                    if len(f) == 5 and f[0].isdigit() and f[4].strip():
+                        rows[f[0]] = line.rstrip("\n")
+        except OSError:
+            pass
+    preloaded = len(rows)
     failed = 0
     for t in TILES:
         try:
@@ -98,7 +110,8 @@ def main(out_path):
         print("nothing downloaded", file=sys.stderr)
         return 1
     if failed:
-        print(f"partial: {len(rows)} places, {failed} tiles failed", file=sys.stderr)
+        write(out_path + ".partial", rows)
+        print(f"partial: {len(rows)} places ({preloaded} from earlier runs), {failed} tiles failed", file=sys.stderr)
         return 1
     write(out_path, rows)
     print(f"wrote {len(rows)} places", file=sys.stderr)

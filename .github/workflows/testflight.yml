@@ -32,6 +32,10 @@ env:
   XCODE_VERSION: "26.6"   # pinned; see CLAUDE.md "Xcode e runner"
   APP: Cresta
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: testflight
   cancel-in-progress: false
@@ -61,6 +65,21 @@ jobs:
           path: skiareas.tsv
           key: osm-skiareas-v1-none
           restore-keys: osm-skiareas-v1-
+
+      - name: OSM fallback from the latest build-ipa artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          need=0
+          for f in peaks passes skiareas; do [ -s "$f.tsv" ] || need=1; done
+          [ "$need" = 1 ] || exit 0
+          run=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=osm-peaks&per_page=10" \
+                --jq '[.artifacts[] | select(.expired == false and .size_in_bytes > 1000)][0].workflow_run.id' || true)
+          if [ -z "$run" ] || [ "$run" = "null" ]; then echo "::warning::nessun artifact osm-peaks disponibile"; exit 0; fi
+          gh run download "$run" -n osm-peaks -D osm-artifact -R "${{ github.repository }}" || exit 0
+          for f in peaks passes skiareas; do
+            if [ ! -s "$f.tsv" ] && [ -s "osm-artifact/$f.tsv" ]; then cp "osm-artifact/$f.tsv" "$f.tsv"; echo "$f.tsv dall'artifact del run $run"; fi
+          done
 
       - name: Bundle OSM databases
         run: |
