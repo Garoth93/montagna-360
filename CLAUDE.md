@@ -90,10 +90,15 @@ Package `CrestaCore` (Foundation only, testato su Linux):
 - Mappa 3D (`MapLogic`): `places` raggruppa le uscite per luogo (cima/passo
   timbrato più alto, poi comprensorio `Outing.area`, poi cella di ~3 km della
   partenza, nominata con il comprensorio o la vetta più vicini), `route` = tappe
-  della stagione in ordine di data. In `GlobeView` (come in Eventi: globo che
-  gira, segnaposti passati per valore perché le annotazioni MapKit non
-  ricevono l'ambiente) la riproduzione aggiorna polilinea e `dashPhase` solo
-  mentre è in corso.
+  della stagione in ordine di data; `cluster`/`clusterCell` raggruppano i
+  luoghi in base alla distanza della camera. `GlobeView` segue il globo di
+  `Ricette-IOS` (branch `claude/globo-ricette`): mappa a tutto schermo
+  `.imagery`, rotazione a segmenti lineari di 6 s (mai aggiornamenti della
+  camera fotogramma per fotogramma: bloccano zoom e gesti; drag e pinch la
+  fermano), una capsula in alto (numeri + filtri), chip in basso, foglio con
+  le uscite al tocco. La riproduzione usa un token: Stop o un nuovo Play
+  fermano subito il ciclo in corso. Segnaposti passati per valore (le
+  annotazioni MapKit non ricevono l'ambiente).
 - Strava API: `StravaConfig`, `StravaTokens`, `RateLimitState` (finestre
   15 min / giorno UTC, header `X-ReadRateLimit-*`), `StravaClient` (actor),
   `StravaSync` (stato persistente con coda `pending`: riprende dove si era
@@ -111,9 +116,9 @@ entrambi i target.
 
 App (`apps/Cresta/Sources`): `AppModel` (`@Observable @MainActor`, salvataggio
 differito con `DataWriter`), `Services.swift` (file, Keychain, rete,
-notifiche), una vista per modulo. Tab: Oggi, Diario, Mappa (Globo | Cime |
-Passi; la mappa di tutte le vette con download offline dal pulsante in alto),
-Programma, Strumenti; Impostazioni dall'ingranaggio in alto (`SettingsButton`).
+notifiche), una vista per modulo. Tab: Oggi, Diario, Mappa (globo; album
+Cime e Passi e mappa di tutte le vette con download offline dal menu in alto,
+`AppModel.mapPath`), Programma, Strumenti; Impostazioni dall'ingranaggio in alto (`SettingsButton`).
 `PlacePicker` è il selettore unico dei luoghi. Tema Material 3 da seme (`Palette.winterSeed`/`summerSeed` o
 scelto dall'utente).
 

@@ -17,7 +17,7 @@ struct RootView: View {
                 NavigationStack { DiaryView() }
             }
             Tab("Mappa", systemImage: "globe.europe.africa.fill", value: AppTab.map) {
-                NavigationStack { PeaksView() }
+                NavigationStack(path: $model.mapPath) { GlobeView() }
             }
             Tab("Programma", systemImage: "calendar", value: AppTab.plan) {
                 NavigationStack { PlansView() }

@@ -103,6 +103,8 @@ final class AppModel {
     var tab: AppTab = .home
     /// Navigation of the Strumenti tab (the widget opens Go/No-Go there).
     var toolsPath = NavigationPath()
+    /// Navigation of the Mappa tab (albums, places, outings from the globe).
+    var mapPath = NavigationPath()
     var toast: Toast?
     var errorMessage: String?
     var importJob: ImportJob?

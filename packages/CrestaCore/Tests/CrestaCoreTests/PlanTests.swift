@@ -99,6 +99,14 @@ final class PlanTests: XCTestCase {
         let route = MapLogic.route(places)
         XCTAssertEqual(route.map(\.placeID), ["area:Comprensorio Test", places.first { $0.kind == .locality }!.id, "peak:\(peak.id)"])
         XCTAssertGreaterThan(MapLogic.cameraDistance(places.map(\.coordinate)), 100_000)
+        // Zoomed out: one bubble; close up: every place.
+        XCTAssertEqual(MapLogic.cluster(places, cell: 10).count, 1)
+        XCTAssertEqual(MapLogic.clusterCell(distance: 10_000_000), 3)
+        XCTAssertEqual(MapLogic.cluster(places, cell: MapLogic.clusterCell(distance: 50_000)).count, 3)
+        let all = MapLogic.cluster(places, cell: 10)[0]
+        XCTAssertEqual(all.visits, places.reduce(0) { $0 + $1.visits })
+        XCTAssertTrue(all.name.contains("e altri 2"))
+        XCTAssertEqual(all.outingIDs.count, 5)
     }
 
     func testOldDataWithoutPlans() throws {

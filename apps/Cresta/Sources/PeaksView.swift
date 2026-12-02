@@ -2,29 +2,20 @@ import SwiftUI
 import MapKit
 import CrestaCore
 
-/// "Mappa": the 3D globe of where you went, and the albums of summits and
-/// passes (with the map of all peaks for offline download).
+/// Album of the summits or passes reached (opened from the globe).
 struct PeaksView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.m3) private var m3
-    @State private var mode = 0
+    var kind: PeakKind = .peak
     @State private var query = ""
     @State private var modeFilter: SummitMode?
 
     var body: some View {
-        VStack(spacing: 0) {
-            SegmentedPills(options: [(0, "Globo", "globe.europe.africa.fill"), (1, "Cime", "mountain.2.fill"), (2, "Passi", "road.lanes.curved.right")],
-                           selection: $mode)
-                .padding(.horizontal, 16).padding(.vertical, 8)
-            if mode == 0 { GlobeView() } else { album }
-        }
-        .background(m3.surface)
-        .navigationTitle(mode == 2 ? "Passi" : mode == 1 ? "Cime" : "Mappa")
-        .navigationBarTitleDisplayMode(mode == 0 ? .inline : .automatic)
-        .searchable(text: $query, prompt: mode == 2 ? "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .pass)))) passi"
-                    : "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .peak)))) vette")
-        .toolbar {
-            if mode != 0 {
+        album
+            .navigationTitle(kind == .pass ? "Passi" : "Cime")
+            .searchable(text: $query, prompt: kind == .pass ? "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .pass)))) passi"
+                        : "Cerca tra \(Format.number(Double(model.peakIndex.count(of: .peak)))) vette")
+            .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { PeakMapView().navigationTitle("Tutte le vette").navigationBarTitleDisplayMode(.inline) } label: {
                         Image(systemName: "map")
@@ -32,14 +23,7 @@ struct PeaksView: View {
                     .accessibilityLabel("Mappa di tutte le vette e download offline")
                 }
             }
-        }
-        .navigationDestination(for: String.self) { PeakDetailView(peakID: $0) }
-        .navigationDestination(for: UUID.self) { OutingDetailView(outingID: $0) }
-        .navigationDestination(for: PlanRoute.self) { PlanDetailView(planID: $0.id) }
-        .navigationDestination(for: MapPlaceRoute.self) { MapPlaceView(route: $0) }
     }
-
-    private var kind: PeakKind { mode == 2 ? .pass : .peak }
 
     @ViewBuilder
     private var album: some View {
